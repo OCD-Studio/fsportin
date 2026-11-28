@@ -575,7 +575,7 @@ function demoData(){const res={},extra=[];let seed=11;const rnd=()=>{seed=(seed*
  return{results:res,extra,updated:new Date(2026,11,6,14,55).toISOString()}}
 if(DEMO)R=demoData();build();render();
 if(!DEMO)fetch(new URL('data.json',document.baseURI).href.replace('/preview/data.json','/data.json'),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&typeof j==='object'){R={results:j.results||{},extra:Array.isArray(j.extra)?j.extra:[],updated:j.updated||null,standings:j.standings||null};build();render()}}).catch(()=>{});
-if(!DEMO)fetch(new URL('others.json',document.baseURI).href,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&Array.isArray(j.games)){OTH=j.games;build();render()}}).catch(()=>{});
+if(!DEMO)fetch(new URL('others.json',document.baseURI).href.replace('/preview/others.json','/others.json'),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&Array.isArray(j.games)){OTH=j.games;build();render()}}).catch(()=>{});
 }
 </script>
 </body>
