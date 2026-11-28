@@ -315,12 +315,14 @@ const catLabel=c=>c.replace(/^MX/,'Mx').replace(/^KIDS/,'Kids').replace(/ - M$/,
 const dobj=d=>{const[dd,mm]=d.split('/').map(Number);return new Date(2026,mm-1,dd)};
 const dlabel=d=>{const o=dobj(d);return T().wd[o.getDay()]+' '+d};
 const sortKey=m=>dobj(m.d).getTime()+(+m.t.slice(0,2))*60+(+m.t.slice(3));
-let R={results:{},extra:[],updated:null};let M=[];let ORIG=null;
+let R={results:{},extra:[],updated:null};let M=[];let ORIG=null;let OTH=[];let OM=[];
 function build(){if(!ORIG)ORIG=new Map(S.filter(r=>!(DEMO&&isKO(r[2]))).map(r=>[r[0]+'|'+r[1],r]));const by=new Map();
  for(const r of S){const[c,n,ph,a,b,court,d,t]=r;if(DEMO&&isKO(ph))continue;by.set(c+'|'+n,{c,n,ph,a,b,court,d,t})}
  for(const r of (R.extra||[])){if(!Array.isArray(r)||r.length<8)continue;const[c,n,ph,a,b,court,d,t]=r.map(String);by.set(c+'|'+n,{c,n,ph,a,b,court,d,t})}
  M=[...by.values()].map(m=>{const k=m.c+'|'+m.n;const o=ORIG.get(k);const real=x=>!isPh(x)&&!trSlot(x);const chg=!!o&&(o[5]!==m.court||o[6]!==m.d||o[7]!==m.t||(real(o[3])&&o[3]!==m.a)||(real(o[4])&&o[4]!==m.b));return{...m,k,chg,res:R.results?.[k]||null,us:isUs(m.a)||isUs(m.b)}});
- M.sort((x,y)=>sortKey(x)-sortKey(y))}
+ M.sort((x,y)=>sortKey(x)-sortKey(y));
+ /* jogos de outras equipas (others.json): só para o ranking das estatísticas; nunca aparecem no calendário, grupos ou quadros */
+ const mk=new Set(M.map(m=>m.k));OM=OTH.filter(r=>Array.isArray(r)&&r.length>=8).map(r=>{const[c,n,ph,a,b,sc,w,s]=r.map(String);const k=c+'|'+n;return{c,n,ph,a,b,court:'',d:'',t:'',k,chg:false,us:false,res:{sc,w:+w||undefined,st:s}}}).filter(m=>!mk.has(m.k)&&!isUs(m.a)&&!isUs(m.b))}
 function parseSc(sc){const o=[];String(sc||'').replace(/(\d+)\s*[-–]\s*(\d+)(?:\s*\(\s*(\d+)\s*[-–]\s*(\d+)\s*\))?/g,(_,a,b,c,d)=>{o.push({a:+a,b:+b,ta:c==null?null:+c,tb:d==null?null:+d});return''});return o}
 function sets(sc){return parseSc(sc).map(s=>[s.a,s.b])}
 const isWO=m=>/w\.?\s?o|falta|walk/i.test(m.res?.st||'');const isRet=m=>/desist|retir|abandon/i.test(m.res?.st||'');
@@ -466,8 +468,8 @@ function teamStats(ps){const T0=new Map();for(const s of ps){if(!s.team)continue
 const pct=(v,j)=>j?Math.round(100*v/j):0;
 const tile=(k,v,d,sub)=>`<div class="hl"><span class="k">${esc(k)}</span><b>${v}</b><span class="dd">${d}</span>${sub?`<span class="sb">${sub}</span>`:''}</div>`;
 const pairLine=s=>`${esc(nm(s.t))} <small>${esc(catLabel(s.c))}</small>`;
-function vStats(){const all=M.filter(m=>!st.cat||m.c===st.cat);const ps=pairStats(all);const us=ps.filter(s=>s.team==='FSportIN');
- if(!ps.some(s=>s.j))return`<div class="empty">${T().stEmpty}</div>`;
+function vStats(){const all=M.filter(m=>!st.cat||m.c===st.cat);const ps=pairStats(all);const psT=pairStats([...all,...OM.filter(m=>!st.cat||m.c===st.cat)]);const us=ps.filter(s=>s.team==='FSportIN');
+ if(!psT.some(s=>s.j))return`<div class="empty">${T().stEmpty}</div>`;
  let V=0,D=0;for(const m of all){if(!m.us)continue;const w=winner(m);if(!w)continue;w===usSide(m)?V++:D++}
  /* top 3 com empates: ordena pelo valor principal (key), mostra os 3 primeiros e, em "Ver mais", todos os que empatam com o 3.º */
  const top3=(arr,key,tie)=>{const l=[...arr].sort((a,b)=>(key(b)-key(a))||(tie?tie(a,b):0));if(!l.length)return[];const cut=key(l[Math.min(2,l.length-1)]);
@@ -494,7 +496,7 @@ function vStats(){const all=M.filter(m=>!st.cat||m.c===st.cat);const ps=pairStat
   tile(T().kBack,String(backT),rank(backP,s=>String(s.back)),esc(T().dBack(backT))),
   tile(T().kBig,big[0]?esc(big[0].best.sc):N,rank(big,s=>s.best.sc),big[0]?esc(T().dBig(big[0].best.sc,nm(big[0].best.opp))):'')];
  /* equipas */
- const TS=teamStats(ps).filter(t=>t.j);TS.forEach(t=>{if(t.us){t.v=V;t.d=D;t.j=V+D;t.pct=pct(V,V+D)}});const by=st.tby||'v';
+ const TS=teamStats(psT).filter(t=>t.j||t.us);TS.forEach(t=>{if(t.us){t.v=V;t.d=D;t.j=V+D;t.pct=pct(V,V+D)}});const by=st.tby||'v';
  /* na % só entram no ranking equipas com um mínimo de jogos; as restantes vão para o fim */
  const MINJ=5;const okP=t=>t.j>=MINJ;
  TS.sort(by==='pct'?(a,b)=>(okP(b)-okP(a))||(b.pct-a.pct)||(b.v-a.v):(a,b)=>(b.v-a.v)||(b.pct-a.pct)||(a.d-b.d));
@@ -505,8 +507,8 @@ function vStats(){const all=M.filter(m=>!st.cat||m.c===st.cat);const ps=pairStat
   <div class="tscroll"><table class="tt"><thead><tr><th>#</th><th>${T().thTeam}</th><th>${T().thPairs}</th><th>${T().thVD}</th><th>${T().thPct}</th><th>${T().thBest}</th><th>${T().thAlive}</th></tr></thead><tbody>${shown.map(trow).join('')}</tbody></table></div>
   <p class="meta" style="white-space:normal;margin:0">${by==='pct'?esc(T().pctNote(MINJ))+' ':''}${T().teamsNote}</p></div>`;
  /* por categoria */
- const cats=[...new Set(us.map(s=>s.c))].sort((a,b)=>catRank(a)-catRank(b)).map(c=>{const l=us.filter(s=>s.c===c);const v=l.reduce((n,s)=>n+s.v,0),d=l.reduce((n,s)=>n+s.d,0);const CT=teamStats(ps.filter(s=>s.c===c)).filter(t=>t.j).sort((a,b)=>(b.v-a.v)||(b.pct-a.pct)||(a.d-b.d));const pos=CT.findIndex(t=>t.us)+1;
-  return{c,v,d,p:pct(v,v+d),best:Math.max(...l.map(s=>s.stage)),alive:l.filter(s=>s.pending&&!s.out).length,n:l.length,pos,nt:CT.length}}).filter(x=>x.v+x.d).sort((a,b)=>(b.p-a.p)||(b.v-a.v));
+ const cats=[...new Set(us.map(s=>s.c))].sort((a,b)=>catRank(a)-catRank(b)).map(c=>{const l=us.filter(s=>s.c===c);const v=l.reduce((n,s)=>n+s.v,0),d=l.reduce((n,s)=>n+s.d,0);const CT=teamStats(psT.filter(s=>s.c===c)).filter(t=>t.j||t.us).sort((a,b)=>(b.v-a.v)||(b.pct-a.pct)||(a.d-b.d));const pos=CT.findIndex(t=>t.us)+1;
+  return{c,v,d,p:pct(v,v+d),best:Math.max(...l.map(s=>s.stage)),alive:l.filter(s=>s.pending&&!s.out).length,n:l.length,pos,nt:CT.length}}).filter(x=>x.v+x.d||x.nt>1).sort((a,b)=>(b.p-a.p)||(b.v-a.v)||(catRank(a.c)-catRank(b.c)));
  const catCard=`<div class="card"><div class="card-h"><h3>${T().stCats}</h3></div><p class="meta" style="white-space:normal;margin:0">${esc(T().catsNote)}</p><div class="tscroll"><table class="tt"><thead><tr><th>#</th><th>${T().thCat}</th><th title="${esc(T().thPosT)}">${T().thPos}</th><th>${T().thVD}</th><th>${T().thPct}</th><th>${T().thBest}</th><th>${T().thAlive}</th></tr></thead><tbody>${cats.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(catLabel(x.c))}</td><td class="cpos">${x.pos?`<b>${x.pos}.º</b><small>/${x.nt}</small>`:'—'}</td><td class="pts">${x.v}–${x.d}</td><td><span class="pbar"><i style="width:${x.p}%"></i></span>${x.p}%</td><td>${esc(stageLabel(x.best))}</td><td>${x.alive}/${x.n}</td></tr>`).join('')}</tbody></table></div></div>`;
  /* resumo final */
  const ended=FINAL_DEMO||(!DEMO&&NOW()>new Date(2026,11,8,23,59))||(us.length&&us.every(s=>!s.pending));
@@ -573,6 +575,7 @@ function demoData(){const res={},extra=[];let seed=11;const rnd=()=>{seed=(seed*
  return{results:res,extra,updated:new Date(2026,11,6,14,55).toISOString()}}
 if(DEMO)R=demoData();build();render();
 if(!DEMO)fetch(new URL('data.json',document.baseURI).href.replace('/preview/data.json','/data.json'),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&typeof j==='object'){R={results:j.results||{},extra:Array.isArray(j.extra)?j.extra:[],updated:j.updated||null,standings:j.standings||null};build();render()}}).catch(()=>{});
+if(!DEMO)fetch(new URL('others.json',document.baseURI).href.replace('/preview/others.json','/others.json'),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&Array.isArray(j.games)){OTH=j.games;build();render()}}).catch(()=>{});
 }
 </script>
 </body>
