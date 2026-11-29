@@ -20,10 +20,11 @@ jobs:
       - name: Publicar (só no main e só se mudou)
         if: github.ref_name == 'main'
         run: |
-          if git diff --quiet -- data.json; then echo "sem alterações"; exit 0; fi
+          if git diff --quiet -- data.json others.json; then echo "sem alterações"; exit 0; fi
           python3 -m json.tool data.json > /dev/null
           git config user.name "OCD Studio"; git config user.email "weare@ocd.pt"
-          git add data.json
+          python3 -m json.tool others.json > /dev/null
+          git add data.json others.json
           git commit -q -F sync-summary.txt
           for i in 1 2 3; do
             git push origin HEAD:main && exit 0
