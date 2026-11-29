@@ -5,6 +5,8 @@ Regras (iguais às da rotina Claude "FSportIN"):
 - lê as 17 categorias; guarda de competição por categoria (tem de dizer "Türne Fest",
   a categoria de cada jogo tem de ser a pedida e a lista não pode vir vazia/encolhida);
 - extra: todos os jogos dos grupos onde há FSportIN + todos os jogos fora da fase de grupos;
+- others.json (ranking geral): jogos de grupo terminados das OUTRAS equipas, nas 19 categorias;
+  nunca se retiram linhas, excepto as que passaram a estar no data.json;
 - results: só o que a página mostra (vencedor = classe winner/loser; "Em Jogo" = a jogar;
   vencedor sem números = W.O.).
 Uso: python3 scripts/sync_padelteams.py [--dry-run]
@@ -20,6 +22,7 @@ CATS = {
  "MX3":"Y2lkPTc3MDUmdGlkPTMzMTQ1","MX4":"Y2lkPTc3MDUmdGlkPTMzMTQ4","MX5":"Y2lkPTc3MDUmdGlkPTMzMTUx",
  "MX6":"Y2lkPTc3MDUmdGlkPTMzMTU0","Vet.+45 - M":"Y2lkPTc3MDUmdGlkPTMzMTU1",
 }
+OTHERS_ONLY = {"F2":"Y2lkPTc3MDUmdGlkPTMzMTQw","KIDS 1":"Y2lkPTc3MDUmdGlkPTMzMTM5"}  # só para o ranking geral
 SECOND_PHASE = {"F7", "M7"}          # 2.ª fase para todas as posições
 US = re.compile(r"fsport", re.I)
 URL = "https://padelteams.pt/info/matches?k="
@@ -90,15 +93,23 @@ def main():
         print("fora do período do torneio; nada a fazer"); return 0
     d = json.load(open("data.json", encoding="utf-8"))
     before = json.dumps(d, ensure_ascii=False, sort_keys=True)
+    try:
+        o = json.load(open("others.json", encoding="utf-8"))
+    except FileNotFoundError:
+        o = {"updated": None, "games": []}
+    o_before = json.dumps(o["games"], ensure_ascii=False, sort_keys=True)
+    oidx = {(g[0], g[1]): i for i, g in enumerate(o["games"])}
+    o_log = 0
     idx = {(e[0], e[1]): i for i, e in enumerate(d["extra"])}
     log, refused, read = [], [], []
-    for cat, key in CATS.items():
+    for cat, key in list(CATS.items()) + list(OTHERS_ONLY.items()):
         time.sleep(1.5)                                   # o padelteams limita pedidos
         try:
             page = get(URL + key)
         except RuntimeError as e:
             refused.append(f"{cat} (sem resposta)"); continue
         games = parse(page)
+        only_others = cat in OTHERS_ONLY
         old_n = sum(1 for e in d["extra"] if e[0] == cat)
         bad = None
         if "Türne Fest" not in page: bad = "a página não diz Türne Fest"
@@ -108,10 +119,28 @@ def main():
             bad = "datas fora do torneio"
         us_groups = {g["phase"] for g in games if g["num"].startswith("#1.") and (US.search(g["t1"]) or US.search(g["t2"]))}
         sel = [g for g in games if (g["num"].startswith("#1.") and g["phase"] in us_groups) or not g["num"].startswith("#1.")]
-        if not bad and len(sel) < 0.8 * old_n: bad = f"lista encolheu ({len(sel)} vs {old_n})"
+        old_o = sum(1 for g in o["games"] if g[0] == cat)
+        done_o = [g for g in games if g["num"].startswith("#1.") and g["phase"].startswith("Grupo")
+                  and not (US.search(g["t1"]) or US.search(g["t2"])) and g["w"] and not g["live"]]
+        skip_o = len(done_o) < old_o
+        if skip_o: print(f"::warning::{cat}: ranking com menos jogos do que o others.json ({len(done_o)} vs {old_o}); não mexo no ranking desta categoria")
+        if not bad and not only_others and len(sel) < 0.8 * old_n: bad = f"lista encolheu ({len(sel)} vs {old_n})"
         if bad:
             refused.append(f"{cat} ({bad})"); continue
         read.append(cat)
+        extra_keys = {(e[0], e[1]) for e in d["extra"]}
+        for g in ([] if skip_o else done_o):
+            if (cat, g["num"]) in extra_keys: continue
+            res, _ = result_of(g)
+            if not res or res["st"] not in ("fim", "W.O."): continue
+            row = [cat, g["num"], g["phase"], g["t1"], g["t2"], res["sc"], res["w"], res["st"]]
+            k = (cat, g["num"])
+            if k in oidx:
+                if o["games"][oidx[k]] != row: o["games"][oidx[k]] = row; o_log += 1
+            else:
+                o["games"].append(row); oidx[k] = len(o["games"]) - 1; o_log += 1
+        if only_others:
+            continue
         seen = set()
         for g in sel:
             num = g["num"]; seen.add(num)
@@ -134,7 +163,10 @@ def main():
         for e in [e for e in d["extra"] if e[0] == cat and e[1] not in seen]:
             d["extra"].remove(e); log.append(f"retirado {cat} {e[1]}")
         idx = {(e[0], e[1]): i for i, e in enumerate(d["extra"])}
+    ek = {(e[0], e[1]) for e in d["extra"]}
+    o["games"] = [g for g in o["games"] if (g[0], g[1]) not in ek]
     print("lidas:", ", ".join(read))
+    print(f"ranking geral: {o_log} jogos novos/actualizados, total {len(o['games'])}")
     print("recusadas:", ", ".join(refused) or "nenhuma")
     print("\n".join(log) or "sem alterações")
     if len(refused) > len(CATS) / 2:
@@ -147,6 +179,12 @@ def main():
         if not dry:
             with open("data.json", "w", encoding="utf-8") as f:
                 json.dump(d, f, ensure_ascii=False, separators=(",", ":"))
+    if json.dumps(o["games"], ensure_ascii=False, sort_keys=True) != o_before:
+        o["updated"] = stamp
+        log.append(f"ranking geral: {o_log} jogos novos/actualizados (total {len(o['games'])})")
+        if not dry:
+            with open("others.json", "w", encoding="utf-8") as f:
+                json.dump(o, f, ensure_ascii=False, separators=(",", ":"))
     with open("sync-summary.txt", "w", encoding="utf-8") as f:
         f.write(("Resultados " if any(l.startswith("resultado") for l in log) else "Calendário ") + now.strftime("%d/%m %H:%M") + " (GitHub Action)\n\n" + "\n".join(log))
     if refused:
