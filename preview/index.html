@@ -497,7 +497,7 @@ function vRank(){const cats=[...new Set(M.filter(m=>isKO(m.ph)).map(m=>m.c))].fi
  for(const c of cats){for(const s of pairStats(M.filter(m=>m.c===c&&isKO(m.ph)))){if(s.stage<4)continue;const name=lvClub(s);if(!name)continue;const k=teamKey(name);
   if(!T0.has(k))T0.set(k,{name,us:name==='FSportIN',sf:0,f:0,t:0,cats:[]});const t=T0.get(k);t.sf++;if(s.stage>=5)t.f++;if(s.champ)t.t++;t.cats.push(c)}}
  const L=[...T0.values()].sort((a,b)=>(b.sf-a.sf)||(b.f-a.f)||(b.t-a.t)||(b.us-a.us)||a.name.localeCompare(b.name));
- const key=t=>`${t.sf}|${t.f}|${t.t}`;let r=0;L.forEach((t,i)=>{t.r=i&&key(t)===key(L[i-1])?L[i-1].r:i+1});
+ const key=t=>`${t.sf}|${t.f}|${t.t}`;let r=0;L.forEach((t,i)=>{t.r=!i?1:key(t)===key(L[i-1])?L[i-1].r:L[i-1].r+1});/* empates partilham a posição e a seguinte não salta números */
  const anyF=L.some(t=>t.f),anyT=L.some(t=>t.t);
  const catTxt=t=>[...t.cats].sort((a,b)=>catRank(a)-catRank(b)).map(catLabel).join(' · ');
  const rows=L.map(t=>`<tr class="${t.us?'us':''}"><td>${t.r}.º</td><td style="text-align:left">${esc(t.name)}<small class="rk-c">${esc(catTxt(t))}</small></td><td class="pts">${t.sf}</td>${anyF?`<td>${t.f}</td>`:''}${anyT?`<td>${t.t?t.t+'★':'0'}</td>`:''}</tr>`).join('');
