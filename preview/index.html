@@ -232,6 +232,20 @@ tr.gap td{text-align:center;color:var(--dim);padding-block:2px}tr.dimr td{color:
 }
 @media(max-width:820px){.stats{grid-template-columns:repeat(3,1fr)}.site-in{grid-template-columns:1fr}}
 @media(max-width:520px){.bar1 .ed{display:none}.tm .nm{white-space:normal}.tm .nm small{display:block;margin:2px 0 0}.mc-f{flex-wrap:wrap}.meta{white-space:normal}.stats{grid-template-columns:repeat(2,1fr)}.stat:last-child{grid-column:1/-1}.hero{margin:28px 0 20px}.ctrl{position:static}.tabs{width:100%}}
+.lv-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap)}
+@media(min-width:700px){.lv-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1100px){.lv-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.lv{gap:12px}.lv.us{box-shadow:inset 0 0 0 1px rgba(255,210,31,.35)}
+.lv-row{display:flex;flex-direction:column;gap:6px}
+.lv-row .lbl{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+.lv-row.in .lbl{color:var(--y)}
+.lv-cl{display:flex;flex-wrap:wrap;gap:6px}
+.lv-cl span{font-size:13px;line-height:1.2;border-radius:999px;padding:5px 10px;background:var(--card2);color:var(--mut)}
+.lv-row.in .lv-cl span{background:var(--yd);color:var(--ink)}
+.lv-cl span.us{color:var(--y);font-weight:500}.lv-row.in .lv-cl span.us{background:var(--y);color:#000}
+.lv-cl small{opacity:.7;margin-left:4px;font-size:11px}
+.lv-out{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:12px}
+.lv .more summary{margin-top:0}
 </style>
 </head>
 <body>
@@ -446,6 +460,9 @@ Object.assign(I18N.en,{tStats:'Stats',stEmpty:'Stats appear with the first resul
  kSum:'Team record',dSum:(v,d,p)=>`${v} wins, ${d} losses · ${p}% win rate`,kFar:'Went furthest',kPct:'Best win rate',dPct:(p,v,j)=>`${p}% · ${v} of ${j} matches`,kDiff:'Most consistent',dDiff:(d,g,p)=>`${d>0?'+':''}${d} game difference (${g}–${p})`,kMost:'Most matches played',dMost:(j,g)=>`${j} matches · ${g} games`,kTb:'Tie-breaks won',dTb:(t,s)=>`${t} tie-break${t===1?'':'s'}${s?` + ${s} super tie-break${s===1?'':'s'}`:''}`,kBack:'Comebacks',dBack:n=>`${n} match${n===1?'':'es'} won after losing the 1st set`,kBig:'Biggest win',dBig:(s,o)=>`${s} against ${o}`,kNone:'—',dNone:'No data yet',
  champ:'Champions',finalist:'Finalists',titles:'Titles',rankPos:(p,n)=>`${p}${p==1?'st':p==2?'nd':p==3?'rd':'th'} of ${n} teams`,byWins:'Wins',byPct:'Win %',thTeam:'Team',thPairs:'Pairs',thVD:'W–L',thPct:'W%',thBest:'Best round',thAlive:'Still in',teamsNote:'Team read from the pair name on padelteams. Pairs without a team are left out. Finished matches only.',
  thCat:'Category',stg:['Groups','R32','R16','QF','SF','Final','Champion'],stgP2:'2nd phase',minGames:'min. 2 matches',seeMore:n=>`See ${n} more`,seeTied:n=>`See ${n} more tied`,thPos:'Rank',thPosT:'FSportIN rank among teams in this category, by wins',catsNote:'Sorted by FSportIN win rate. Rank compares FSportIN with the other teams in the same category, by wins.',nPairs:n=>`${n} pairs`,gamesAbbr:'games',pctNote:n=>`Win % only ranks teams with ${n}+ matches; the rest sit at the bottom, greyed out.`,stgEnd:['Group stage','Round of 32','Round of 16','Quarter-finals','Semi-finals'],pairsIn:(a,b)=>`${a} of ${b} pairs still in`});
+Object.assign(I18N.pt,{lvT:'Quem ainda está em jogo',lvSub:'clubes em prova por categoria e até onde chegaram os que já saíram',lvIn:'Em jogo',lvOut:'Fora de prova',lvDone:'Terminado',lvMore:n=>`Ver mais ${n} ${n===1?'fase':'fases'}`,lvLeague:n=>`Liga ${n}`,lvLeagues:'2.ª fase em liga',lvLeagueNote:'Posição em cada liga, por vitórias. Ligas pela ordem do padelteams.',lvNote:'Clube lido do nome da dupla no padelteams. ×2 = duas duplas do mesmo clube.'});
+Object.assign(I18N.es,{lvT:'Quién sigue en juego',lvSub:'clubes en juego por categoría y hasta dónde llegaron los eliminados',lvIn:'En juego',lvOut:'Eliminados',lvDone:'Terminado',lvMore:n=>`Ver ${n} ${n===1?'fase':'fases'} más`,lvLeague:n=>`Liga ${n}`,lvLeagues:'2.ª fase en liga',lvLeagueNote:'Posición en cada liga, por victorias. Ligas en el orden de padelteams.',lvNote:'Club leído del nombre de la pareja en padelteams. ×2 = dos parejas del mismo club.'});
+Object.assign(I18N.en,{lvT:'Who is still in',lvSub:'clubs still playing in each category and how far the others got',lvIn:'Still in',lvOut:'Knocked out',lvDone:'Finished',lvMore:n=>`See ${n} more round${n===1?'':'s'}`,lvLeague:n=>`League ${n}`,lvLeagues:'2nd phase league',lvLeagueNote:'Position in each league, by wins. Leagues in padelteams order.',lvNote:'Club read from the pair name on padelteams. ×2 = two pairs from the same club.'});
 const STG={'1/16':1,'1/8':2,'1/4':3,'1/2':4,'Final':5};
 const stageOf=ph=>/^Grupo/.test(ph)?0:/fase/i.test(ph)?0.5:(STG[ph]??0);
 const stageLabel=s=>s===0.5?T().stgP2:T().stg[s]||'';
@@ -468,6 +485,51 @@ function teamStats(ps){const T0=new Map();for(const s of ps){if(!s.team)continue
 const pct=(v,j)=>j?Math.round(100*v/j):0;
 const tile=(k,v,d,sub)=>`<div class="hl"><span class="k">${esc(k)}</span><b>${v}</b><span class="dd">${d}</span>${sub?`<span class="sb">${sub}</span>`:''}</div>`;
 const pairLine=s=>`${esc(nm(s.t))} <small>${esc(catLabel(s.c))}</small>`;
+/* clube da dupla; também aceita clubes com "/" no nome (ex.: Tiebreak/Mercainox) */
+const lvClub=s=>{if(isUs(s.t))return'FSportIN';const sp=String(s.t).split(' - ');if(sp.length>1&&sp[0].includes('/'))return sp.pop().replace(/\s+/g,' ').trim();if(s.team)return s.team;const m=String(s.t).match(/^(.*\/.*?)\s*-\s*([^-]+)$/);return m&&m[1].includes('/')?m[2].replace(/\s+/g,' ').trim():''};
+/* quem ainda está em jogo: por categoria, clubes em prova e até onde chegaram os eliminados */
+function vLive(){const cats=[...new Set(M.filter(m=>isKO(m.ph)||/fase/i.test(m.ph)).map(m=>m.c))].filter(c=>!st.cat||c===st.cat).sort((a,b)=>catRank(a)-catRank(b));
+ const chip=(name,us,extra)=>`<span class="${us?'us':''}">${esc(name)}${extra?`<small>${esc(extra)}</small>`:''}</span>`;
+ const row=(lbl,list,cls)=>`<div class="lv-row${cls?' '+cls:''}"><span class="lbl">${esc(lbl)}</span><div class="lv-cl">${list.join('')}</div></div>`;
+ const nextOf=c=>{const P=M.filter(m=>m.c===c&&(isKO(m.ph)||/fase/i.test(m.ph))&&!winner(m)).sort((x,y)=>sortKey(x)-sortKey(y));return P[0]||null};
+ const cards=[];
+ for(const c of cats){const nx=nextOf(c);
+  if(M.some(m=>m.c===c&&/fase/i.test(m.ph))){cards.push(leagueCard(c,nx,chip,row));continue}
+  const ko=M.filter(m=>m.c===c&&isKO(m.ph));if(!ko.length)continue;
+  const groupsDone=!ko.some(m=>[m.a,m.b].some(t=>/^\dº Grupo/.test(String(t).trim())));
+  const ps=pairStats([...M,...OM].filter(m=>m.c===c)).map(s=>({...s,team:lvClub(s)})).filter(s=>s.team);
+  const C=new Map();for(const s of ps){const k=teamKey(s.team);if(!C.has(k))C.set(k,{name:s.team,us:s.team==='FSportIN',alive:[],best:0,champ:false,fin:0});const t=C.get(k);
+   const alive=!s.out&&!s.champ&&(s.stage>=1||!groupsDone);if(alive)t.alive.push(s.stage);if(s.stage>t.best)t.best=s.stage;if(s.champ)t.champ=true;if(s.stage===5&&!s.champ&&s.out)t.fin++}
+  const CL=[...C.values()];if(!CL.some(t=>t.best>=1))continue;
+  const cnt=n=>n>1?'×'+n:'';
+  const inL=CL.filter(t=>t.alive.length).sort((a,b)=>Math.max(...b.alive)-Math.max(...a.alive)||(b.us-a.us)||a.name.localeCompare(b.name));
+  const mixed=new Set(inL.flatMap(t=>t.alive)).size>1;
+  const out=CL.filter(t=>!t.alive.length);
+  const champ=out.filter(t=>t.champ),fin=out.filter(t=>!t.champ&&t.best===5);
+  const lvls=[4,3,2,1,0].map(l=>({l,t:out.filter(t=>!t.champ&&t.best===l&&(l>0||groupsDone)).sort((a,b)=>(b.us-a.us)||a.name.localeCompare(b.name))})).filter(r=>r.t.length);
+  const usIn=inL.some(t=>t.us);
+  const tag=nx?`${stageLabel(stageOf(nx.ph))} · ${nx.d}`:(champ.length?T().lvDone:'');
+  let h=`<div class="card lv${usIn?' us':''}"><div class="card-h"><h3>${esc(catLabel(c))}</h3>${tag?`<span class="tag">${esc(tag)}</span>`:''}</div>`;
+  if(champ.length)h+=row('★ '+T().champ,champ.map(t=>chip(t.name,t.us)),'in');
+  if(fin.length)h+=row(T().finalist,fin.map(t=>chip(t.name,t.us)),'in');
+  if(inL.length)h+=row(T().lvIn,inL.flatMap(t=>[...new Set(t.alive)].sort((x,y)=>y-x).map(l=>chip(t.name,t.us,[mixed?stageLabel(l):'',cnt(t.alive.filter(x=>x===l).length)].filter(Boolean).join(' ')))),'in');
+  if(lvls.length){const lab=r=>T().stgEnd[r.l]||stageLabel(r.l);const rr=lvls.map(r=>row(lab(r),r.t.map(t=>chip(t.name,t.us))));
+   const open=rr.slice(0,2),rest=rr.slice(2);
+   h+=`<div class="lv-out"><span class="meta" style="margin:0">${esc(T().lvOut)}</span>${open.join('')}${rest.length?`<details class="more"><summary>${esc(T().lvMore(rest.length))}</summary><div class="lv-out" style="border:0;padding-top:10px">${rest.join('')}</div></details>`:''}</div>`}
+  cards.push(h+'</div>')}
+ if(!cards.length)return'';
+ return`<section class="sec"><h2>${T().lvT}<small>${esc(T().lvSub)}</small></h2><div class="lv-grid">${cards.join('')}</div><p class="meta" style="white-space:normal;margin:10px 0 0">${esc(T().lvNote)}</p></section>`}
+function leagueCard(c,nx,chip,row){const G=M.filter(m=>m.c===c&&/fase/i.test(m.ph));
+ const par=new Map();const f=x=>{while(par.get(x)!==x){par.set(x,par.get(par.get(x)));x=par.get(x)}return x};const add=x=>{if(!par.has(x))par.set(x,x)};
+ for(const m of G){const r=[m.a,m.b].filter(realPair);r.forEach(add);if(r.length===2)par.set(f(r[0]),f(r[1]))}
+ const L=new Map();const num=m=>+(String(m.n).split('.').pop()||0);
+ for(const m of G){const t=[m.a,m.b].find(realPair);if(!t)continue;const k=f(t);if(!L.has(k))L.set(k,{min:1e9,g:[]});const l=L.get(k);l.g.push(m);l.min=Math.min(l.min,num(m))}
+ const LS=[...L.values()].sort((a,b)=>a.min-b.min);let usIn=false;
+ const rows=LS.map((l,i)=>{const ps=pairStats(l.g).sort((a,b)=>(b.v-a.v)||((b.g-b.p)-(a.g-a.p))||(b.g-a.g));const pend=l.g.some(m=>!winner(m));if(pend&&ps.some(s=>s.team==='FSportIN'))usIn=true;
+  return row(T().lvLeague(i+1)+(pend?' · '+T().lvIn.toLowerCase():''),ps.map((s,j)=>chip(lvClub(s)||nm(s.t),s.team==='FSportIN',`${j+1}.º${s.j?` · ${s.v}–${s.d}`:''}`)),pend?'in':'')});
+ const tag=nx?`${T().lvLeagues} · ${nx.d}`:T().lvDone;
+ const open=rows.slice(0,3),rest=rows.slice(3);
+ return`<div class="card lv${usIn?' us':''}"><div class="card-h"><h3>${esc(catLabel(c))}</h3><span class="tag">${esc(tag)}</span></div>${open.join('')}${rest.length?`<details class="more"><summary>${esc(T().seeMore(rest.length))}</summary><div class="lv-out" style="border:0;padding-top:10px">${rest.join('')}</div></details>`:''}<p class="meta" style="white-space:normal;margin:0">${esc(T().lvLeagueNote)}</p></div>`}
 function vStats(){const all=M.filter(m=>!st.cat||m.c===st.cat);const ps=pairStats(all);const psT=pairStats([...all,...OM.filter(m=>!st.cat||m.c===st.cat)]);const us=ps.filter(s=>s.team==='FSportIN');
  if(!psT.some(s=>s.j))return`<div class="empty">${T().stEmpty}</div>`;
  let V=0,D=0;for(const m of all){if(!m.us)continue;const w=winner(m);if(!w)continue;w===usSide(m)?V++:D++}
@@ -522,7 +584,7 @@ function vStats(){const all=M.filter(m=>!st.cat||m.c===st.cat);const ps=pairStat
     const hiH=hi.length?`<div class="fs-hi">${hi.map(r=>`<div class="fs-hc${r.l===6?' ch':''}"><div class="fs-h"><span class="lbl">${esc(lbl(r.l))}</span><b>${r.p.length}</b></div><ul>${r.p.map(s=>`<li>${r.l===6?'<span class="fs-star">★</span>':''}${pairLine(s)}</li>`).join('')}</ul></div>`).join('')}</div>`:'';
     return bar+hiH+`<div class="fs-stg">${lo.map(r=>`<div class="fs-row"><div class="fs-h"><span class="lbl">${esc(lbl(r.l))}</span><b>${r.p.length}</b></div><ul>${r.p.map(s=>`<li>${r.l===6?'★ ':''}${pairLine(s)}</li>`).join('')}</ul></div>`).join('')}</div>`})()}</section>`}
  const alive=us.filter(s=>s.pending&&!s.out).length;
- return`${fin}<section class="sec"><h2>${T().stUs}<small>${esc(T().stLiveNote(done))}${!ended&&us.length?' · '+esc(T().pairsIn(alive,us.length)):''}</small></h2><div class="hls">${tiles.join('')}</div></section>
+ return`${fin}${vLive()}<section class="sec"><h2>${T().stUs}<small>${esc(T().stLiveNote(done))}${!ended&&us.length?' · '+esc(T().pairsIn(alive,us.length)):''}</small></h2><div class="hls">${tiles.join('')}</div></section>
  <section class="sec"><div class="grid two">${teams}${catCard}</div></section>`}
 
 /* textos fixos da página */
