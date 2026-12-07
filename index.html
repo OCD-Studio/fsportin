@@ -246,6 +246,8 @@ tr.gap td{text-align:center;color:var(--dim);padding-block:2px}tr.dimr td{color:
 .lv-cl small{opacity:.7;margin-left:4px;font-size:11px}
 .lv-out{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:12px}
 .lv .more summary{margin-top:0}
+.rk-c{display:block;font-size:12px;color:var(--dim);margin-top:2px;font-weight:400}
+.rk td:nth-child(2){color:var(--ink);white-space:normal}.tt.rk{min-width:0}.rk tr.us td{color:var(--y)}.rk tr.us .rk-c{color:var(--mut)}
 </style>
 </head>
 <body>
@@ -263,6 +265,7 @@ tr.gap td{text-align:center;color:var(--dim);padding-block:2px}tr.dimr td{color:
    <button role="tab" data-v="categorias" data-i="tDraws">Quadros</button>
    <button role="tab" data-v="duplas" data-i="tPairs">Duplas</button>
    <button role="tab" data-v="estatisticas" data-i="tStats">Estatísticas</button>
+   <button role="tab" data-v="ranking" data-i="tRank">Ranking</button>
   </nav>
   <label class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Procurar jogador" aria-label="Procurar jogador"></label>
   <select id="cat" aria-label="Categoria"><option value="" data-i="allCats">Todas as categorias</option></select>
@@ -445,7 +448,7 @@ function stats(){const L=M.filter(m=>m.us);let v=0,d=0;for(const m of L){const w
  const pr=pairs();const nx=L.find(m=>!winner(m)&&dobj(m.d)>=today0());
  document.getElementById('stats').innerHTML=[[pr.length,T().sPairs],[new Set(pr.map(p=>p.c)).size,T().sCats],[L.length,T().sGames],[v+'–'+d,T().sWL],[nx?nx.d+' '+nx.t:'—',T().sNext]].map(([b,s])=>`<div class="stat"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('')}
 function render(){stats();document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===st.v));
- document.getElementById('view').innerHTML=(DEMO?`<div class="demo">${T().demo}</div>`:'')+(st.v==='calendario'?vCal():st.v==='categorias'?vDraws():st.v==='estatisticas'?vStats():vPairs());
+ document.getElementById('view').innerHTML=(DEMO?`<div class="demo">${T().demo}</div>`:'')+(st.v==='calendario'?vCal():st.v==='categorias'?vDraws():st.v==='estatisticas'?vStats():st.v==='ranking'?vRank():vPairs());
  document.getElementById('foot').innerHTML=(R.updated?T().updated(esc(new Date(R.updated).toLocaleString(T().loc,{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}))):T().noRes)+T().src}
 /* ---------- estatísticas (FSportIN + equipas) ---------- */
 Object.assign(I18N.pt,{tStats:'Estatísticas',stEmpty:'As estatísticas aparecem com os primeiros resultados (29/11).',stUs:'FSportIN',stTeams:'Equipas',stCats:'Por categoria',sumFinal:'Resumo final',stFinalNote:'Torneio terminado. Os números finais da FSportIN.',stLiveNote:n=>`Actualizado com cada sincronização · ${n} jogos da FSportIN terminados`,
@@ -460,14 +463,17 @@ Object.assign(I18N.en,{tStats:'Stats',stEmpty:'Stats appear with the first resul
  kSum:'Team record',dSum:(v,d,p)=>`${v} wins, ${d} losses · ${p}% win rate`,kFar:'Went furthest',kPct:'Best win rate',dPct:(p,v,j)=>`${p}% · ${v} of ${j} matches`,kDiff:'Most consistent',dDiff:(d,g,p)=>`${d>0?'+':''}${d} game difference (${g}–${p})`,kMost:'Most matches played',dMost:(j,g)=>`${j} matches · ${g} games`,kTb:'Tie-breaks won',dTb:(t,s)=>`${t} tie-break${t===1?'':'s'}${s?` + ${s} super tie-break${s===1?'':'s'}`:''}`,kBack:'Comebacks',dBack:n=>`${n} match${n===1?'':'es'} won after losing the 1st set`,kBig:'Biggest win',dBig:(s,o)=>`${s} against ${o}`,kNone:'—',dNone:'No data yet',
  champ:'Champions',finalist:'Finalists',titles:'Titles',rankPos:(p,n)=>`${p}${p==1?'st':p==2?'nd':p==3?'rd':'th'} of ${n} teams`,byWins:'Wins',byPct:'Win %',thTeam:'Team',thPairs:'Pairs',thVD:'W–L',thPct:'W%',thBest:'Best round',thAlive:'Still in',teamsNote:'Team read from the pair name on padelteams. Pairs without a team are left out. Finished matches only.',
  thCat:'Category',stg:['Groups','R32','R16','QF','SF','Final','Champion'],stgP2:'2nd phase',minGames:'min. 2 matches',seeMore:n=>`See ${n} more`,seeTied:n=>`See ${n} more tied`,thPos:'Rank',thPosT:'FSportIN rank among teams in this category, by wins',catsNote:'Sorted by FSportIN win rate. Rank compares FSportIN with the other teams in the same category, by wins.',nPairs:n=>`${n} pairs`,gamesAbbr:'games',pctNote:n=>`Win % only ranks teams with ${n}+ matches; the rest sit at the bottom, greyed out.`,stgEnd:['Group stage','Round of 32','Round of 16','Quarter-finals','Semi-finals'],pairsIn:(a,b)=>`${a} of ${b} pairs still in`});
-Object.assign(I18N.pt,{lvT:'Quem ainda está em jogo',lvSub:'clubes em prova por categoria e até onde chegaram os que já saíram',lvIn:'Em jogo',lvOut:'Fora de prova',lvDone:'Terminado',lvMore:n=>`Ver mais ${n} ${n===1?'fase':'fases'}`,lvLeague:n=>`Liga ${n}`,lvLeagues:'2.ª fase em liga',lvLeagueNote:'Posição em cada liga, por vitórias. Ligas pela ordem do padelteams.',lvNote:'Clube lido do nome da dupla no padelteams. ×2 = duas duplas do mesmo clube.'});
-Object.assign(I18N.es,{lvT:'Quién sigue en juego',lvSub:'clubes en juego por categoría y hasta dónde llegaron los eliminados',lvIn:'En juego',lvOut:'Eliminados',lvDone:'Terminado',lvMore:n=>`Ver ${n} ${n===1?'fase':'fases'} más`,lvLeague:n=>`Liga ${n}`,lvLeagues:'2.ª fase en liga',lvLeagueNote:'Posición en cada liga, por victorias. Ligas en el orden de padelteams.',lvNote:'Club leído del nombre de la pareja en padelteams. ×2 = dos parejas del mismo club.'});
-Object.assign(I18N.en,{lvT:'Who is still in',lvSub:'clubs still playing in each category and how far the others got',lvIn:'Still in',lvOut:'Knocked out',lvDone:'Finished',lvMore:n=>`See ${n} more round${n===1?'':'s'}`,lvLeague:n=>`League ${n}`,lvLeagues:'2nd phase league',lvLeagueNote:'Position in each league, by wins. Leagues in padelteams order.',lvNote:'Club read from the pair name on padelteams. ×2 = two pairs from the same club.'});
+Object.assign(I18N.pt,{tRank:'Ranking',rkT:'Ranking de equipas nas meias-finais',rkSub:'duplas de cada equipa que chegaram às meias, somando todas as categorias',rkSemis:'Nas meias',rkFinals:'Na final',rkTitles:'Títulos',rkCats:'Categorias',rkNote:'Conta as duplas já apuradas para as meias (ou mais longe). Empate nas meias desempata por finais e depois títulos. F7 e M7 ficam de fora (2.ª fase em liga, sem meias).',rkEmpty:'O ranking aparece quando houver duplas apuradas para as meias-finais.',lvT:'Quem ainda está em jogo',lvSub:'clubes em prova por categoria e até onde chegaram os que já saíram',lvIn:'Em jogo',lvOut:'Fora de prova',lvDone:'Terminado',lvMore:n=>`Ver mais ${n} ${n===1?'fase':'fases'}`,lvLeague:n=>`Liga ${n}`,lvLeagues:'2.ª fase em liga',lvLeagueNote:'Posição em cada liga, por vitórias. Ligas pela ordem do padelteams.',lvNote:'Clube lido do nome da dupla no padelteams. ×2 = duas duplas do mesmo clube.'});
+Object.assign(I18N.es,{tRank:'Ranking',rkT:'Ranking de equipos en semifinales',rkSub:'parejas de cada equipo que llegaron a semis, sumando todas las categorías',rkSemis:'En semis',rkFinals:'En la final',rkTitles:'Títulos',rkCats:'Categorías',rkNote:'Cuenta las parejas ya clasificadas para semis (o más lejos). El empate en semis se desempata por finales y después títulos. F7 y M7 quedan fuera (2.ª fase en liga, sin semis).',rkEmpty:'El ranking aparece cuando haya parejas clasificadas para semifinales.',lvT:'Quién sigue en juego',lvSub:'clubes en juego por categoría y hasta dónde llegaron los eliminados',lvIn:'En juego',lvOut:'Eliminados',lvDone:'Terminado',lvMore:n=>`Ver ${n} ${n===1?'fase':'fases'} más`,lvLeague:n=>`Liga ${n}`,lvLeagues:'2.ª fase en liga',lvLeagueNote:'Posición en cada liga, por victorias. Ligas en el orden de padelteams.',lvNote:'Club leído del nombre de la pareja en padelteams. ×2 = dos parejas del mismo club.'});
+Object.assign(I18N.en,{tRank:'Ranking',rkT:'Team ranking in the semi-finals',rkSub:'pairs from each team that reached the semis, across all categories',rkSemis:'In semis',rkFinals:'In final',rkTitles:'Titles',rkCats:'Categories',rkNote:'Counts pairs already through to the semis (or further). Ties on semis are broken by finals, then titles. F7 and M7 are left out (2nd phase is a league, no semis).',rkEmpty:'The ranking appears once pairs are through to the semi-finals.',lvT:'Who is still in',lvSub:'clubs still playing in each category and how far the others got',lvIn:'Still in',lvOut:'Knocked out',lvDone:'Finished',lvMore:n=>`See ${n} more round${n===1?'':'s'}`,lvLeague:n=>`League ${n}`,lvLeagues:'2nd phase league',lvLeagueNote:'Position in each league, by wins. Leagues in padelteams order.',lvNote:'Club read from the pair name on padelteams. ×2 = two pairs from the same club.'});
 const STG={'1/16':1,'1/8':2,'1/4':3,'1/2':4,'Final':5};
 const stageOf=ph=>/^Grupo/.test(ph)?0:/fase/i.test(ph)?0.5:(STG[ph]??0);
 const stageLabel=s=>s===0.5?T().stgP2:T().stg[s]||'';
 const realPair=t=>!!t&&!isPh(t)&&!trSlot(t)&&String(t).includes('/');
-const teamOf=t=>{if(isUs(t))return'FSportIN';const c=split(t).c;return c?c.replace(/\s+/g,' ').trim():''};
+/* clube da dupla: texto depois de " - " (aceita "/" no nome, ex.: Tiebreak/Mercainox), com nomes do mesmo clube juntos */
+const CLUB_ALIAS={m9padelclub:'M9 Padel Center',m9padelcenter:'M9 Padel Center',academiapedrocaneira:'A. Pedro Caneira',apedrocaneira:'A. Pedro Caneira',paposecoteam:'Papo Seco',paposeco:'Papo Seco',lago:'Aveiro Padel/C.Lago',aveiropadelclago:'Aveiro Padel/C.Lago',invicta:'Invicta Padel Team',invictapadelteam:'Invicta Padel Team',douropadel:"D'Ouro Padel",flypadel:'Fly Padel',justpadel:'Just Padel',reactiveteam:'ReActive Team'};
+const canonClub=n=>{n=String(n||'').replace(/\s+/g,' ').trim();return n?(CLUB_ALIAS[teamKey(n)]||n):''};
+const teamOf=t=>{if(isUs(t))return'FSportIN';const sp=String(t).split(' - ');if(sp.length>1&&sp[0].includes('/'))return canonClub(sp.pop());const m=String(t).match(/^(.*\/.*?)\s*-\s*([^-]+)$/);if(m&&m[1].includes('/'))return canonClub(m[2]);return canonClub(split(t).c)};
 const teamKey=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]/g,'');
 function matchGames(m,side){let g=0,p=0,tb=0,stb=0;const S2=parseSc(m.res?.sc);S2.forEach((s,i)=>{const me=side===1?s.a:s.b,op=side===1?s.b:s.a;const isStb=i===2&&Math.max(s.a,s.b)>=10;
  if(isStb){if(me>op)stb++;return}g+=me;p+=op;if(me>op&&(s.ta!=null||(me===7&&op===6)||(me===9&&op===8)))tb++});
@@ -485,8 +491,22 @@ function teamStats(ps){const T0=new Map();for(const s of ps){if(!s.team)continue
 const pct=(v,j)=>j?Math.round(100*v/j):0;
 const tile=(k,v,d,sub)=>`<div class="hl"><span class="k">${esc(k)}</span><b>${v}</b><span class="dd">${d}</span>${sub?`<span class="sb">${sub}</span>`:''}</div>`;
 const pairLine=s=>`${esc(nm(s.t))} <small>${esc(catLabel(s.c))}</small>`;
+/* aba Ranking: equipas pelo n.º de duplas nas meias-finais (todas as categorias) + quadros por categoria */
+function vRank(){const cats=[...new Set(M.filter(m=>isKO(m.ph)).map(m=>m.c))].filter(c=>!st.cat||c===st.cat).filter(c=>!M.some(m=>m.c===c&&/fase/i.test(m.ph)));
+ const T0=new Map();
+ for(const c of cats){for(const s of pairStats(M.filter(m=>m.c===c&&isKO(m.ph)))){if(s.stage<4)continue;const name=lvClub(s);if(!name)continue;const k=teamKey(name);
+  if(!T0.has(k))T0.set(k,{name,us:name==='FSportIN',sf:0,f:0,t:0,cats:[]});const t=T0.get(k);t.sf++;if(s.stage>=5)t.f++;if(s.champ)t.t++;t.cats.push(c)}}
+ const L=[...T0.values()].sort((a,b)=>(b.sf-a.sf)||(b.f-a.f)||(b.t-a.t)||(b.us-a.us)||a.name.localeCompare(b.name));
+ const key=t=>`${t.sf}|${t.f}|${t.t}`;let r=0;L.forEach((t,i)=>{t.r=i&&key(t)===key(L[i-1])?L[i-1].r:i+1});
+ const anyF=L.some(t=>t.f),anyT=L.some(t=>t.t);
+ const catTxt=t=>[...t.cats].sort((a,b)=>catRank(a)-catRank(b)).map(catLabel).join(' · ');
+ const rows=L.map(t=>`<tr class="${t.us?'us':''}"><td>${t.r}.º</td><td style="text-align:left">${esc(t.name)}<small class="rk-c">${esc(catTxt(t))}</small></td><td class="pts">${t.sf}</td>${anyF?`<td>${t.f}</td>`:''}${anyT?`<td>${t.t?t.t+'★':'0'}</td>`:''}</tr>`).join('');
+ const top=L.length?`<section class="sec"><h2>${T().rkT}<small>${esc(T().rkSub)}</small></h2><div class="card"><div class="tscroll"><table class="tt rk"><thead><tr><th>#</th><th style="text-align:left">${T().thTeam}</th><th>${T().rkSemis}</th>${anyF?`<th>${T().rkFinals}</th>`:''}${anyT?`<th>${T().rkTitles}</th>`:''}</tr></thead><tbody>${rows}</tbody></table></div><p class="meta" style="white-space:normal;margin:0">${esc(T().rkNote)}</p></div></section>`:'';
+ const live=vLive();
+ if(!top&&!live)return`<div class="empty">${T().rkEmpty}</div>`;
+ return top+live}
 /* clube da dupla; também aceita clubes com "/" no nome (ex.: Tiebreak/Mercainox) */
-const lvClub=s=>{if(isUs(s.t))return'FSportIN';const sp=String(s.t).split(' - ');if(sp.length>1&&sp[0].includes('/'))return sp.pop().replace(/\s+/g,' ').trim();if(s.team)return s.team;const m=String(s.t).match(/^(.*\/.*?)\s*-\s*([^-]+)$/);return m&&m[1].includes('/')?m[2].replace(/\s+/g,' ').trim():''};
+const lvClub=s=>teamOf(s.t);
 /* quem ainda está em jogo: por categoria, clubes em prova e até onde chegaram os eliminados */
 function vLive(){const cats=[...new Set(M.filter(m=>isKO(m.ph)||/fase/i.test(m.ph)).map(m=>m.c))].filter(c=>!st.cat||c===st.cat).sort((a,b)=>catRank(a)-catRank(b));
  const chip=(name,us,extra)=>`<span class="${us?'us':''}">${esc(name)}${extra?`<small>${esc(extra)}</small>`:''}</span>`;
@@ -584,7 +604,7 @@ function vStats(){const all=M.filter(m=>!st.cat||m.c===st.cat);const ps=pairStat
     const hiH=hi.length?`<div class="fs-hi">${hi.map(r=>`<div class="fs-hc${r.l===6?' ch':''}"><div class="fs-h"><span class="lbl">${esc(lbl(r.l))}</span><b>${r.p.length}</b></div><ul>${r.p.map(s=>`<li>${r.l===6?'<span class="fs-star">★</span>':''}${pairLine(s)}</li>`).join('')}</ul></div>`).join('')}</div>`:'';
     return bar+hiH+`<div class="fs-stg">${lo.map(r=>`<div class="fs-row"><div class="fs-h"><span class="lbl">${esc(lbl(r.l))}</span><b>${r.p.length}</b></div><ul>${r.p.map(s=>`<li>${r.l===6?'★ ':''}${pairLine(s)}</li>`).join('')}</ul></div>`).join('')}</div>`})()}</section>`}
  const alive=us.filter(s=>s.pending&&!s.out).length;
- return`${fin}${vLive()}<section class="sec"><h2>${T().stUs}<small>${esc(T().stLiveNote(done))}${!ended&&us.length?' · '+esc(T().pairsIn(alive,us.length)):''}</small></h2><div class="hls">${tiles.join('')}</div></section>
+ return`${fin}<section class="sec"><h2>${T().stUs}<small>${esc(T().stLiveNote(done))}${!ended&&us.length?' · '+esc(T().pairsIn(alive,us.length)):''}</small></h2><div class="hls">${tiles.join('')}</div></section>
  <section class="sec"><div class="grid two">${teams}${catCard}</div></section>`}
 
 /* textos fixos da página */
@@ -595,7 +615,7 @@ const cs=document.getElementById('cat');
 const qi=document.getElementById('q');qi.value=st.q;cs.value=st.cat;
 qi.addEventListener('input',()=>{st.q=qi.value;save();render()});
 cs.addEventListener('change',()=>{st.cat=cs.value;save();render()});
-const VIEWS=['calendario','categorias','duplas','estatisticas'];
+const VIEWS=['calendario','categorias','duplas','estatisticas','ranking'];
 document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.v=b.dataset.v;location.hash=st.v;render()});
 document.getElementById('view').addEventListener('click',e=>{let b=e.target.closest('[data-day]');if(b){st.day=b.dataset.day;render();return}b=e.target.closest('[data-kc]');if(b){st.kc=b.dataset.kc;render();return}b=e.target.closest('[data-stg]');if(b){(st.stg??={})[st.kc]=b.dataset.stg;render();return}b=e.target.closest('[data-only]');if(b){st.only=b.dataset.only==='1';render();return}b=e.target.closest('[data-fav]');if(b){toggleFav(b.dataset.fav);render();return}b=e.target.closest('[data-tby]');if(b){st.tby=b.dataset.tby;render();return}b=e.target.closest('[data-mine]');if(b){st.mine=!st.mine;st.day=null;render();return}b=e.target.closest('[data-ics]');if(b){const m=M.find(x=>x.k===b.dataset.ics);if(m)icsFile(m)}});
 const fromHash=()=>{const h=location.hash.slice(1);if(h==='hoje')st.v='calendario';else if(VIEWS.includes(h))st.v=h};

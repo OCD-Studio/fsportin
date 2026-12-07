@@ -470,7 +470,10 @@ const STG={'1/16':1,'1/8':2,'1/4':3,'1/2':4,'Final':5};
 const stageOf=ph=>/^Grupo/.test(ph)?0:/fase/i.test(ph)?0.5:(STG[ph]??0);
 const stageLabel=s=>s===0.5?T().stgP2:T().stg[s]||'';
 const realPair=t=>!!t&&!isPh(t)&&!trSlot(t)&&String(t).includes('/');
-const teamOf=t=>{if(isUs(t))return'FSportIN';const c=split(t).c;return c?c.replace(/\s+/g,' ').trim():''};
+/* clube da dupla: texto depois de " - " (aceita "/" no nome, ex.: Tiebreak/Mercainox), com nomes do mesmo clube juntos */
+const CLUB_ALIAS={m9padelclub:'M9 Padel Center',m9padelcenter:'M9 Padel Center',academiapedrocaneira:'A. Pedro Caneira',apedrocaneira:'A. Pedro Caneira',paposecoteam:'Papo Seco',paposeco:'Papo Seco',lago:'Aveiro Padel/C.Lago',aveiropadelclago:'Aveiro Padel/C.Lago',invicta:'Invicta Padel Team',invictapadelteam:'Invicta Padel Team',douropadel:"D'Ouro Padel",flypadel:'Fly Padel',justpadel:'Just Padel',reactiveteam:'ReActive Team'};
+const canonClub=n=>{n=String(n||'').replace(/\s+/g,' ').trim();return n?(CLUB_ALIAS[teamKey(n)]||n):''};
+const teamOf=t=>{if(isUs(t))return'FSportIN';const sp=String(t).split(' - ');if(sp.length>1&&sp[0].includes('/'))return canonClub(sp.pop());const m=String(t).match(/^(.*\/.*?)\s*-\s*([^-]+)$/);if(m&&m[1].includes('/'))return canonClub(m[2]);return canonClub(split(t).c)};
 const teamKey=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]/g,'');
 function matchGames(m,side){let g=0,p=0,tb=0,stb=0;const S2=parseSc(m.res?.sc);S2.forEach((s,i)=>{const me=side===1?s.a:s.b,op=side===1?s.b:s.a;const isStb=i===2&&Math.max(s.a,s.b)>=10;
  if(isStb){if(me>op)stb++;return}g+=me;p+=op;if(me>op&&(s.ta!=null||(me===7&&op===6)||(me===9&&op===8)))tb++});
@@ -503,7 +506,7 @@ function vRank(){const cats=[...new Set(M.filter(m=>isKO(m.ph)).map(m=>m.c))].fi
  if(!top&&!live)return`<div class="empty">${T().rkEmpty}</div>`;
  return top+live}
 /* clube da dupla; também aceita clubes com "/" no nome (ex.: Tiebreak/Mercainox) */
-const lvClub=s=>{if(isUs(s.t))return'FSportIN';const sp=String(s.t).split(' - ');if(sp.length>1&&sp[0].includes('/'))return sp.pop().replace(/\s+/g,' ').trim();if(s.team)return s.team;const m=String(s.t).match(/^(.*\/.*?)\s*-\s*([^-]+)$/);return m&&m[1].includes('/')?m[2].replace(/\s+/g,' ').trim():''};
+const lvClub=s=>teamOf(s.t);
 /* quem ainda está em jogo: por categoria, clubes em prova e até onde chegaram os eliminados */
 function vLive(){const cats=[...new Set(M.filter(m=>isKO(m.ph)||/fase/i.test(m.ph)).map(m=>m.c))].filter(c=>!st.cat||c===st.cat).sort((a,b)=>catRank(a)-catRank(b));
  const chip=(name,us,extra)=>`<span class="${us?'us':''}">${esc(name)}${extra?`<small>${esc(extra)}</small>`:''}</span>`;
